@@ -34,24 +34,78 @@ test("WhatsApp prefill and destination", () => {
 test("every stop, day and title is translated", () => {
   assert.deepEqual(
     tours.map((o) => o.days.length),
-    [1, 2, 3, 4, 5, 6, 7, 10],
+    [1, 2, 3, 4, 5, 6, 7, 10, 8, 12, 14, 6],
   );
   places.forEach((p, i) => {
-    assert.ok(tours.some((o) => o.route.includes(i)));
+    assert.ok(tours.some((o) => o.route.includes(i) || o.route.includes(p[4])));
     assert.ok(places[p[4]]);
   });
   for (const o of tours)
     for (const d of o.days) {
       assert.ok(o.route.includes(d.place));
       assert.ok(o.route.includes(d.bed));
-      assert.equal(d.plan.split("|").length, 3);
+      assert.equal(d.plan.split("|").length, locales.length);
     }
   Object.values(routes).forEach(([title, , desc]) =>
     locales.forEach((l) => {
       for (const s of [title, desc]) {
         assert.ok(t(l, s));
-        assert.equal(s.split("|").length, 3);
+        assert.equal(s.split("|").length, locales.length);
       }
     }),
   );
+});
+
+import { seo } from "../data/strategy";
+import { schema } from "../data/schema";
+import { alternates, parse } from "../data/pages";
+import { url } from "../data/config";
+import { alt, guideFAQ, visits } from "../data/guide";
+import { images } from "../data/places";
+import { existsSync } from "node:fs";
+
+test("each localized route has a unique title and description and resolves reciprocally", () => {
+  const seen = new Set<string>(),
+    descriptions = new Set<string>();
+  for (const [key, entry] of Object.entries(routes)) {
+    const links: Record<string, string> = alternates(
+      key,
+      "https://example.com",
+    );
+    assert.equal(links["x-default"], links.en);
+    for (const l of locales) {
+      const { title, description } = seo(l, key, entry);
+      assert.ok(
+        title.trim() &&
+          description.trim() &&
+          !seen.has(title) &&
+          !descriptions.has(description),
+        url(l, key),
+      );
+      seen.add(title);
+      descriptions.add(description);
+      const path = new URL(links[l]).pathname;
+      assert.equal(path, url(l, key));
+      assert.equal(parse(path.split("/").filter(Boolean)).entry, entry);
+      assert.ok(schema(l, key)["@graph"].length >= 5);
+    }
+  }
+  assert.equal(parse(["toString"]).entry, undefined);
+});
+
+test("all guide text and image variants are present", () => {
+  assert.equal(places.length, visits.length);
+  for (const [i, name] of images.entries()) {
+    for (const variant of ["", "-sm"])
+      assert.ok(existsSync("public/photos/" + name + variant + ".webp"));
+    for (const l of locales) {
+      assert.ok(alt(l, i));
+      if (i < places.length) {
+        assert.equal(visits[i].split("|").length, locales.length);
+        assert.ok(
+          guideFAQ(l, i).every(([q, a]) => q && a && !a.includes("undefined")),
+        );
+      }
+    }
+  }
 });

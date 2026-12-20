@@ -1,4 +1,4 @@
-# Prelaunch verification
+# Historical prelaunch verification for the original three-language build
 
 Production build on Node 24.22.3 with local Chromium. The checks below apply to the site running in the build workspace.
 

@@ -76,7 +76,7 @@ async function interactions() {
       .evaluate((d) => d.open),
   );
   assert.ok((await p.locator("a.map").getAttribute("href")).includes("Kandy"));
-  for (const l of ["si", "ta", "en"]) {
+  for (const l of ["de", "fr", "si", "ta", "en"]) {
     await p.locator(".lang select").selectOption(l);
     await p.waitForURL(
       base + (l === "en" ? "" : "/" + l) + "/tours/tea-country",
@@ -114,7 +114,7 @@ async function interactions() {
   await p.locator(".filters select").last().selectOption("1");
   await p.waitForSelector("[role=status]");
   await p.locator(".filters button").click();
-  assert.equal(await p.locator(".tourgrid a").count(), 8);
+  assert.equal(await p.locator(".tourgrid a").count(), 12);
   assert.equal((await p.goto("/missing-test")).status(), 404);
   await p.locator(".error .btn").click();
   await p.waitForURL(base + "/");
@@ -125,7 +125,7 @@ async function sweep() {
   const paths = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(
     (m) => new URL(m[1]).pathname,
   );
-  assert.equal(paths.length, 117);
+  assert.equal(paths.length, 320);
   const shots = process.env.SHOTS;
   if (shots) mkdirSync(shots, { recursive: true });
   const templates = [

@@ -1,4 +1,13 @@
 "use client";
+import { Metrics, event } from "./metrics";
+import {
+  alt as caption,
+  visits,
+  guideFAQ,
+  rates,
+  rentalText,
+} from "@/data/guide";
+import { directoryPages, directoryPath, driverTitle } from "@/data/strategy";
 import { useState, useRef, useEffect, ReactNode } from "react";
 import {
   PhoneCall,
@@ -33,6 +42,7 @@ import {
   telephone,
   whatsapp,
   money,
+  estimate,
   locales,
 } from "@/data/config";
 import { pages, routes, driver } from "@/data/pages";
@@ -57,50 +67,44 @@ const menus: Record<string, string[]> = {
   tours: ["how-we-plan", "faq"],
   about: ["how-we-plan", "contact"],
 };
-const ideas = "Trip ideas|සංචාර යෝජනා|பயண யோசனைகள்";
-const tips = "Tips for your trip|ගමනට උපදෙස්|பயணக் குறிப்புகள்";
-const learn = "Learn more|තව දැනගන්න|மேலும் அறிய";
-const ask = "Get in touch|අප අමතන්න|தொடர்பு கொள்ளுங்கள்";
+const ideas = "Trip ideas|සංචාර යෝජනා|பயண யோசனைகள்|Reiseideen|Idées de voyage";
+const tips =
+  "Tips for your trip|ගමනට උපදෙස්|பயணக் குறிப்புகள்|Reisetipps|Conseils pratiques";
+const learn = "Learn more|තව දැනගන්න|மேலும் அறிய|Mehr erfahren|En savoir plus";
+const ask =
+  "Get in touch|අප අමතන්න|தொடர்பு கொள்ளுங்கள்|Kontakt aufnehmen|Nous contacter";
 const noResults =
-  "No matches. Try another option.|ගැළපීම් නැත. වෙනත් තේරීමක් බලන්න.|பொருத்தம் இல்லை. வேறு தேர்வு செய்யுங்கள்.";
-const map = "Open map|සිතියම|வரைபடம்";
+  "No matches. Try another option.|ගැළපීම් නැත. වෙනත් තේරීමක් බලන්න.|பொருத்தம் இல்லை. வேறு தேர்வு செய்யுங்கள்.|Keine Treffer. Andere Auswahl versuchen.|Aucun résultat. Modifiez les critères.";
+const map = "Open map|සිතියම|வரைபடம்|Karte öffnen|Voir la carte";
 const goMap = (q: string) =>
   "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
-const galleryLabel = "Open gallery|ඡායාරූප බලන්න|படங்களைத் திற";
+const galleryLabel =
+  "Open gallery|ඡායාරූප බලන්න|படங்களைத் திற|Galerie öffnen|Ouvrir la galerie";
 function Pic({ i, hero = false }: { i: number; hero?: boolean }) {
-  const { tr } = useSite();
-  const name = images[i];
-  const alt = places[i]
-    ? tr(places[i][1]) + " — " + tr(places[i][5])
-    : tr(
-        [
-          "Travelling in Galle|ගාල්ලේ සංචාරය|காலிப் பயணம்",
-          "A lane in Galle|ගාලු වීදියක්|காலித் தெரு",
-          "Hill country train|උඩරට දුම්රිය|மலை ரயில்",
-          "South coast of Sri Lanka|ලංකාවේ දකුණු වෙරළ|இலங்கை தென் கரை",
-        ][i - 17],
-      );
+  const { l } = useSite();
+  const name = images[i],
+    alt = caption(l, i);
   return (
     <img
       className="photo"
       alt={alt}
       src={"/photos/" + name + ".webp"}
-      width={i === 20 ? 1858 : 619}
-      height={i === 20 ? 846 : 619}
+      width={i === 34 ? 1858 : 619}
+      height={i === 34 ? 846 : 619}
       fetchPriority={hero ? "high" : "auto"}
       loading={hero ? "eager" : "lazy"}
       srcSet={
         "/photos/" +
         name +
-        "-sm.webp 360w, /photos/" +
+        "-sm.webp 360w, " +
+        (i === 34 ? "/photos/coast-960.webp 960w, " : "") +
+        "/photos/" +
         name +
         ".webp " +
-        (i === 20 ? "1858" : "619") +
+        (i === 34 ? "1858" : "619") +
         "w"
       }
-      sizes={
-        hero || i === 20 ? "max(1100px, 100vw)" : "(max-width:768px) 95vw, 44vw"
-      }
+      sizes={hero || i === 34 ? "100vw" : "(max-width:768px) 95vw, 44vw"}
     />
   );
 }
@@ -144,7 +148,7 @@ function Header() {
         <Brand />
         <button
           className="hamb"
-          aria-label={tr("Menu|මෙනුව|பட்டி")}
+          aria-label={tr("Menu|මෙනුව|பட்டி|Menü|Menu")}
           aria-expanded={open}
           onClick={() => toggle(!open)}
         >
@@ -195,10 +199,11 @@ function Header() {
           <label className="lang">
             <Globe size={17} />
             <select
-              aria-label={tr("Language|භාෂාව|மொழி")}
+              aria-label={tr("Language|භාෂාව|மொழி|Sprache|Langue")}
               value={l}
               onChange={(e) => {
                 const v = e.target.value as Locale;
+                event("language_change", v, path);
                 document.cookie =
                   "language=" + v + "; Max-Age=31536000; SameSite=Lax; Path=/";
                 location.assign(url(v, path) + location.search + location.hash);
@@ -215,7 +220,11 @@ function Header() {
         <a className="telephone" href={telephone()}>
           <PhoneCall size={31} />
           <span>
-            <small>{tr("Need help? Call us|අප අමතන්න|அழைக்கவும்")}</small>
+            <small>
+              {tr(
+                "Need help? Call us|අප අමතන්න|அழைக்கவும்|Fragen? Rufen Sie an|Appelez-nous",
+              )}
+            </small>
             <strong>{b.phones[0]}</strong>
           </span>
         </a>
@@ -227,11 +236,15 @@ function Footer() {
   const { tr } = useSite();
   return (
     <footer>
-      <Pic i={20} />
+      <Pic i={34} />
       <div className="bound">
         <div className="strip">
           <div>
-            <h3>{tr("Quick trip request|ඉක්මන් විමසුම|விரைவு விசாரணை")}</h3>
+            <h3>
+              {tr(
+                "Quick trip request|ඉක්මන් විමසුම|விரைவு விசாரணை|Kurzanfrage|Demande rapide",
+              )}
+            </h3>
             <p>{tr(plan)}</p>
           </div>
           <Form mode="footer" />
@@ -255,9 +268,9 @@ function Footer() {
               <h4>
                 {tr(
                   [
-                    "Explore|ගවේෂණය|ஆராயுங்கள்",
-                    "Plan|සැලසුම|திட்டம்",
-                    "Company|ආයතනය|நிறுவனம்",
+                    "Explore|ගවේෂණය|ஆராயுங்கள்|Entdecken|Découvrir",
+                    "Plan|සැලසුම|திட்டம்|Planen|Préparer",
+                    "Company|ආයතනය|நிறுவனம்|Unternehmen|Agence",
                   ][i],
                 )}
               </h4>
@@ -304,23 +317,32 @@ function Hero() {
     <>
       <section className={"banner mainHero " + (paused ? "paused" : "")}>
         <div className="slide" key={frame}>
-          <Pic i={[20, 1, 10, 4][frame]} hero />
+          <Pic i={[34, 1, 10, 4][frame]} hero />
         </div>
         <div className="heroCopy">
           <strong className="eyebrow">
-            {tr("Welcome to|සාදරයෙන් පිළිගනිමු|வரவேற்கிறோம்")} {b.name}
+            {tr(
+              "Welcome to|සාදරයෙන් පිළිගනිමු|வரவேற்கிறோம்|Willkommen bei|Bienvenue chez",
+            )}{" "}
+            {b.name}
           </strong>
           <h1>
-            {tr("See Sri Lanka at|ශ්‍රී ලංකාව බලන්න|இலங்கையை உங்கள்")}
+            {tr(
+              "Explore Sri Lanka|ශ්‍රී ලංකාව බලන්න|இலங்கையை உங்கள்|Sri Lanka privat|Circuits privés",
+            )}{" "}
             <br />
-            {tr("your own pace.|ඔබේ රිද්මයට.|வேகத்தில் காணுங்கள்.")}
+            {tr(
+              "with Private Tours|ඔබේ රිද්මයට.|வேகத்தில் காணுங்கள்.|entdecken|au Sri Lanka",
+            )}
           </h1>
           <p>{tr(subtitle)}</p>
         </div>
         <button
           className="pause"
           aria-label={tr(
-            paused ? "Play|අරඹන්න|இயக்கு" : "Pause|නවතන්න|இடைநிறுத்து",
+            paused
+              ? "Play|අරඹන්න|இயக்கு|Starten|Lire"
+              : "Pause|නවතන්න|இடைநிறுத்து|Pause|Pause",
           )}
           onClick={() => pause(!paused)}
         >
@@ -340,11 +362,11 @@ function Intro() {
       <div className="bound split">
         <div>
           <strong className="eyebrow">
-            {tr("Who we are|අප ගැන|நாங்கள் யார்")}
+            {tr("Who we are|අප ගැන|நாங்கள் யார்|Wer wir sind|Qui sommes-nous ?")}
           </strong>
           <h2>
             {tr(
-              "From Galle, with time to explore.|ගාල්ලෙන් පටන් ගෙන නිදහසේ බලන්න.|காலியிலிருந்து நிதானமாகச் சுற்றுங்கள்.",
+              "From Galle, with time to explore.|ගාල්ලෙන් පටන් ගෙන නිදහසේ බලන්න.|காலியிலிருந்து நிதானமாகச் சுற்றுங்கள்.|Von Galle aus in aller Ruhe reisen.|Prenez le temps de découvrir l’île depuis Galle.",
             )}
           </h2>
           <p>{tr(intro)}</p>
@@ -353,8 +375,8 @@ function Intro() {
           </Link>
         </div>
         <div className="prints">
-          <Pic i={17} />
-          <Pic i={18} />
+          <Pic i={31} />
+          <Pic i={32} />
         </div>
       </div>
     </section>
@@ -410,7 +432,7 @@ function Gallery({
         }}
       >
         <button
-          aria-label={tr("Close|වසන්න|மூடு")}
+          aria-label={tr("Close|වසන්න|மூடு|Schließen|Fermer")}
           onClick={() => dlg.current?.close()}
         >
           <X />
@@ -418,14 +440,14 @@ function Gallery({
         <Pic i={list[index]} />
         <div className="actions">
           <button
-            aria-label={tr("Previous|පෙර|முன்")}
+            aria-label={tr("Previous|පෙර|முன்|Zurück|Précédent")}
             onClick={() => change(index - 1)}
           >
             <ChevronLeft />
           </button>
           <b aria-live="polite">{tr(places[list[index]]?.[1] || b.name)}</b>
           <button
-            aria-label={tr("Next|ඊළඟ|அடுத்து")}
+            aria-label={tr("Next|ඊළඟ|அடுத்து|Weiter|Suivant")}
             onClick={() => change(index + 1)}
           >
             <ChevronRight />
@@ -442,7 +464,7 @@ function Services() {
       <Banner i={10} cls="scenic">
         <h2>
           {tr(
-            "Where will the road take you?|ඔබේ මීළඟ ගමන කොතැනටද?|அடுத்து எங்கு செல்கிறீர்கள்?",
+            "Where will the road take you?|ඔබේ මීළඟ ගමන කොතැනටද?|அடுத்து எங்கு செல்கிறீர்கள்?|Wohin führt Ihre Reise?|Où vous mènera la route ?",
           )}
         </h2>
         <p>{tr(pages.gallery[2])}</p>
@@ -452,21 +474,21 @@ function Services() {
         {[MapPinned, CarFront, MessagesSquare].map((Icon, i) => (
           <Link p={["tours", driver, "contact"][i]} key={i}>
             <Icon />
-            <h4>
+            <h3 className="size4">
               {tr(
                 [
-                  "Custom routes|ඔබට ගැළපෙන මාර්ග|தனிப்பாதைகள்",
+                  "Custom routes|ඔබට ගැළපෙන මාර්ග|தனிப்பாதைகள்|Individuelle Routen|Circuits sur mesure",
                   pages[driver][0],
-                  "Direct trip enquiries|කෙළින්ම විමසන්න|நேரடி விசாரணை",
+                  "Direct trip enquiries|කෙළින්ම විමසන්න|நேரடி விசாரணை|Direkte Anfragen|Demandes directes",
                 ][i],
               )}
-            </h4>
+            </h3>
             <p>
               {tr(
                 [
-                  "Choose the stops and the pace.|නැවතුම් හා වේගය තෝරන්න.|இடங்களையும் வேகத்தையும் தேருங்கள்.",
+                  "Choose the stops and the pace.|නැවතුම් හා වේගය තෝරන්න.|இடங்களையும் வேகத்தையும் தேருங்கள்.|Wählen Sie Orte und Tempo.|Choisissez vos étapes et votre rythme.",
                   pages[driver][2],
-                  "Share your plans on WhatsApp.|WhatsApp මඟින් අදහස් එවන්න.|WhatsApp இல் திட்டத்தை அனுப்பவும்.",
+                  "Share your plans on WhatsApp.|WhatsApp මඟින් අදහස් එවන්න.|WhatsApp இல் திட்டத்தை அனுப்பவும்.|Senden Sie Ihre Pläne per WhatsApp.|Partagez votre projet sur WhatsApp.",
                 ][i],
               )}
             </p>
@@ -478,10 +500,18 @@ function Services() {
 }
 function Destinations({ directory = false }) {
   const { tr } = useSite();
-  const [page, set] = useState(0);
+  const { path } = useSite();
+  const page =
+    directory && path.includes("/page/")
+      ? Number(path.split("/").pop()) - 1
+      : 0;
   return (
     <section className="pad bound center">
-      <h2>{tr("Explore Sri Lanka|ලංකාව ගවේෂණය කරන්න|இலங்கையை ஆராயுங்கள்")}</h2>
+      <h2>
+        {tr(
+          "Explore Sri Lanka|ලංකාව ගවේෂණය කරන්න|இலங்கையை ஆராயுங்கள்|Sri Lanka entdecken|Découvrir le Sri Lanka",
+        )}
+      </h2>
       <p>{tr(pages.destinations[2])}</p>
       <div className="tiles">
         {places
@@ -494,7 +524,7 @@ function Destinations({ directory = false }) {
                 <h3>{tr(title)}</h3>
                 <p>{tr(desc)}</p>
                 <span className="outline">
-                  {tr("View guide|විස්තර|வழிகாட்டி")}
+                  {tr("View guide|විස්තර|வழிகாட்டி|Zum Reiseführer|Voir le guide")}
                 </span>
               </div>
             </Link>
@@ -502,14 +532,10 @@ function Destinations({ directory = false }) {
       </div>
       {directory && (
         <div className="actions">
-          {[0, 1, 2].map((n) => (
-            <button
-              className={n === page ? "btn" : ""}
-              onClick={() => set(n)}
-              key={n}
-            >
+          {Array.from({ length: directoryPages }, (_, n) => (
+            <Link p={directoryPath(n)} key={n} cls={n === page ? "btn" : ""}>
               {n + 1}
-            </button>
+            </Link>
           ))}
         </div>
       )}
@@ -522,11 +548,11 @@ function Interests() {
     <section className="pad sand center">
       <div className="bound">
         <strong className="eyebrow">
-          {tr("What we offer|අපේ සේවා|எங்கள் சேவைகள்")}
+          {tr("What we offer|අපේ සේවා|எங்கள் சேவைகள்|Unser Angebot|Nos services")}
         </strong>
         <h2>
           {tr(
-            "Find your kind of journey.|ඔබට ගැළපෙන ගමන සොයන්න.|உங்கள் விருப்பப் பயணத்தைக் கண்டறியுங்கள்.",
+            "Find your kind of journey.|ඔබට ගැළපෙන ගමන සොයන්න.|உங்கள் விருப்பப் பயணத்தைக் கண்டறியுங்கள்.|Welche Reise passt zu Ihnen?|Quel voyage vous ressemble ?",
           )}
         </h2>
         <div className="cards">
@@ -534,7 +560,7 @@ function Interests() {
             (Icon, i) => (
               <Link p={"tours?interest=" + i} key={i}>
                 <Icon />
-                <h4>{tr(interests[i])}</h4>
+                <h3 className="size4">{tr(interests[i])}</h3>
                 <p>{tr(places[[4, 15, 1, 5, 6, 10][i]][5])}</p>
               </Link>
             ),
@@ -550,7 +576,7 @@ function Tips() {
     <section className="pad rope">
       <div className="bound tips">
         <div className="print">
-          <Pic i={19} />
+          <Pic i={33} />
         </div>
         <div>
           <strong className="eyebrow">{tr(pages.guides[0])}</strong>
@@ -578,12 +604,14 @@ function Promo({ facts = false }) {
         <strong className="eyebrow">{tr(pages[driver][0])}</strong>
         <h2>
           {tr(
-            "Explore Sri Lanka with a driver|රියදුරෙකු සමඟ ලංකාව බලන්න|சாரதியுடன் இலங்கையைச் சுற்றுங்கள்",
+            "Explore Sri Lanka with a driver|රියදුරෙකු සමඟ ලංකාව බලන්න|சாரதியுடன் இலங்கையைச் சுற்றுங்கள்|Sri Lanka mit Fahrer entdecken|Explorer le Sri Lanka avec chauffeur",
           )}
         </h2>
         <p>{tr(confirm)}</p>
         <Link p={driver + "#estimate"} cls="btn">
-          {tr("Calculate my estimate|කුලිය ගණනය කරන්න|கணக்கிடுங்கள்")}
+          {tr(
+            "Calculate my estimate|කුලිය ගණනය කරන්න|கணக்கிடுங்கள்|Kosten berechnen|Calculer le tarif",
+          )}
         </Link>
       </Banner>
       {facts && (
@@ -594,10 +622,10 @@ function Promo({ facts = false }) {
                 <strong>{v}</strong>
                 {tr(
                   [
-                    "Daily rate|දිනක කුලිය|தின விலை",
-                    "Included per day|දිනකට ඇතුළත්|தினமும் அடங்கும்",
-                    "Per extra km|අමතර කිමී එකකට|கூடுதல் கிமீ ஒன்றுக்கு",
-                    "Driver included|රියදුරු ඇතුළත්|சாரதி உட்பட",
+                    "Daily rate|දිනක කුලිය|தின விலை|Tagespreis|Tarif journalier",
+                    "Included per day|දිනකට ඇතුළත්|தினமும் அடங்கும்|Pro Tag inklusive|Inclus par jour",
+                    "Per extra km|අමතර කිමී එකකට|கூடுதல் கிமீ ஒன்றுக்கு|Pro Mehrkilometer|Par km supplémentaire",
+                    "Driver included|රියදුරු ඇතුළත්|சாரதி உட்பட|Fahrer inklusive|Chauffeur inclus",
                   ][i],
                 )}
               </div>
@@ -635,11 +663,13 @@ function TourCards({
       {filter && (
         <div className="filters">
           <select
-            aria-label={tr("Interest|රුචිය|விருப்பம்")}
+            aria-label={tr("Interest|රුචිය|விருப்பம்|Interesse|Thème")}
             value={tag}
             onChange={(e) => set(e.target.value)}
           >
-            <option value="">{tr("All interests|සියල්ල|அனைத்தும்")}</option>
+            <option value="">
+              {tr("All interests|සියල්ල|அனைத்தும்|Alle Interessen|Tous les thèmes")}
+            </option>
             {interests.map((v, i) => (
               <option key={v} value={i}>
                 {tr(v)}
@@ -647,18 +677,26 @@ function TourCards({
             ))}
           </select>
           <select
-            aria-label={tr("Duration|කාලය|காலம்")}
+            aria-label={tr("Duration|කාලය|காலம்|Dauer|Durée")}
             value={days}
             onChange={(e) => setDays(e.target.value)}
           >
             <option value="">
-              {tr("Any duration|ඕනෑම කාලයක්|எத்தனை நாளும்")}
+              {tr(
+                "Any duration|ඕනෑම කාලයක්|எத்தனை நாளும்|Beliebige Dauer|Toute durée",
+              )}
             </option>
-            {tours.map((o) => (
-              <option key={o.slug} value={o.days.length}>
-                {duration(l, o.days.length)}
-              </option>
-            ))}
+            {tours
+              .filter(
+                (o, i) =>
+                  tours.findIndex((v) => v.days.length === o.days.length) === i,
+              )
+              .sort((a, b) => a.days.length - b.days.length)
+              .map((o) => (
+                <option key={o.slug} value={o.days.length}>
+                  {duration(l, o.days.length)}
+                </option>
+              ))}
           </select>
           <button
             onClick={() => {
@@ -667,7 +705,7 @@ function TourCards({
               history.replaceState(null, "", location.pathname);
             }}
           >
-            {tr("Reset|යළි සකසන්න|மீட்டமை")}
+            {tr("Reset|යළි සකසන්න|மீட்டமை|Zurücksetzen|Réinitialiser")}
           </button>
         </div>
       )}
@@ -683,7 +721,7 @@ function TourCards({
               </span>
             </div>
             <div>
-              <h4>{tr(o.title)}</h4>
+              <h3 className="size4">{tr(o.title)}</h3>
               <p>{tr(o.intro)}</p>
               <span className="btn">{tr(quote)}</span>
             </div>
@@ -713,7 +751,7 @@ function Mini() {
         <strong className="eyebrow">{tr(ask)}</strong>
         <h2>
           {tr(
-            "Where would you like to go?|ඔබ යන්න කැමති කොහෙද?|எங்கு செல்ல விரும்புகிறீர்கள்?",
+            "Where would you like to go?|ඔබ යන්න කැමති කොහෙද?|எங்கு செல்ல விரும்புகிறீர்கள்?|Wohin möchten Sie reisen?|Où voulez-vous aller ?",
           )}
         </h2>
         <p>{tr(subtitle)}</p>
@@ -738,7 +776,9 @@ function FAQ({ compact = false }) {
         <input
           type="search"
           aria-label={tr(pages.faq[0])}
-          placeholder={tr("Search questions|ප්‍රශ්න සොයන්න|கேள்விகளைத் தேடுங்கள்")}
+          placeholder={tr(
+            "Search questions|ප්‍රශ්න සොයන්න|கேள்விகளைத் தேடுங்கள்|Fragen durchsuchen|Rechercher une question",
+          )}
           value={search}
           onChange={(e) => set(e.target.value)}
         />
@@ -762,9 +802,14 @@ function Detail() {
   const o = tours.find((o) => "tours/" + o.slug === path);
   const rental = path === driver;
   const p = places[photo];
-  const related = rental
-    ? tours.slice(0, 3)
-    : tours.filter((t) => t.route.includes(photo));
+  const direct = tours.filter((o) => o.route.includes(photo));
+  const related = o
+    ? []
+    : rental
+      ? tours.slice(0, 3)
+      : direct.length
+        ? direct
+        : tours.filter((o) => o.route.includes(p[4])).slice(0, 3);
   const route = o?.route.map((i) => places[i][1].split("|")[0] + ", Sri Lanka");
   const directions = route
     ? "https://www.google.com/maps/dir/" +
@@ -776,21 +821,21 @@ function Detail() {
         ? o.route
         : rental
           ? [0, 4, 2]
-          : [photo, p[4], ...related.flatMap((t) => t.route), 20],
+          : [photo, p[4], ...related.flatMap((t) => t.route), 34],
     ),
   ).slice(0, 3);
-  if (list.length < 3) list.push(17);
+  if (list.length < 3) list.push(31);
   const pace = o
     ? o.days.length === 10
-      ? "Active|ක්‍රියාශීලී|சுறுசுறுப்பு"
+      ? "Active|ක්‍රියාශීලී|சுறுசுறுப்பு|Aktiv|Soutenu"
       : [2, 7].includes(o.days.length)
-        ? "Relaxed|සැහැල්ලු|நிதானம்"
-        : "Moderate|මධ්‍යස්ථ|மிதம்"
+        ? "Relaxed|සැහැල්ලු|நிதானம்|Entspannt|Détendu"
+        : "Moderate|මධ්‍යස්ථ|மிதம்|Gemäßigt|Modéré"
     : "";
   return (
     <>
       <Banner i={photo} cls="heading detail">
-        <h1>{tr(title)}</h1>
+        <h1>{tr(rental ? driverTitle : title)}</h1>
         <span>
           <MapPin size={18} />{" "}
           {o
@@ -800,16 +845,16 @@ function Detail() {
       </Banner>
       <div className="bound detailGrid">
         <article>
-          <h3>
+          <h2 className="size3">
             {tr(
               rental
                 ? pages[driver][0]
                 : o
-                  ? "Your route|ගමන් මඟ|பாதை"
-                  : "Highlights|විශේෂතා|சிறப்புகள்",
+                  ? "Your route|ගමන් මඟ|பாதை|Ihre Route|Votre parcours"
+                  : "Highlights|විශේෂතා|சிறப்புகள்|Höhepunkte|À découvrir",
             )}
-          </h3>
-          <p>{tr(desc)}</p>
+          </h2>
+          <p>{rental ? rates(l) : tr(desc)}</p>
           {o ? (
             <>
               <p>
@@ -827,31 +872,39 @@ function Detail() {
               </p>
               <div className="pair">
                 <div>
-                  <h4>{tr("Suggested experiences|යෝජිත අත්දැකීම්|பரிந்துரைகள்")}</h4>
+                  <h3 className="size4">
+                    {tr(
+                      "Suggested experiences|යෝජිත අත්දැකීම්|பரிந்துரைகள்|Mögliche Erlebnisse|Activités suggérées",
+                    )}
+                  </h3>
                   {[...new Set(o.route)].slice(0, 3).map((i) => (
                     <p key={i}>✓ {tr(places[i][5])}</p>
                   ))}
                 </div>
                 <div>
-                  <h4>
+                  <h3 className="size4">
                     {tr(
-                      "Confirm with your quote|මිල සමඟ තහවුරු කරන්න|விலையுடன் உறுதி செய்யவும்",
+                      "Confirm with your quote|මිල සමඟ තහවුරු කරන්න|விலையுடன் உறுதி செய்யவும்|Im Angebot prüfen|À confirmer sur le devis",
                     )}
-                  </h4>
+                  </h3>
                   <p>{tr(faqs[4][1])}</p>
                   <p>{tr(places[o.route[1]][6])}</p>
                 </div>
               </div>
-              <h3>{tr("Itinerary|දින සැලැස්ම|தினத் திட்டம்")}</h3>
+              <h3>
+                {tr("Itinerary|දින සැලැස්ම|தினத் திட்டம்|Reiseverlauf|Itinéraire")}
+              </h3>
               {o.days.map((day, i) => (
                 <details key={i} open={!i}>
                   <summary>
-                    {tr("Day|දිනය|நாள்")} {i + 1} · {tr(places[day.place][1])}
+                    {tr("Day|දිනය|நாள்|Tag|Jour")} {i + 1} ·{" "}
+                    {tr(places[day.place][1])}
                   </summary>
                   <p>{tr(day.plan)}</p>
                   {i < o.days.length - 1 && (
                     <b>
-                      {tr("Overnight|නවාතැන|இரவு")} · {stay(l, day.bed)}
+                      {tr("Overnight|නවාතැන|இரவு|Übernachtung|Nuit")} ·{" "}
+                      {stay(l, day.bed)}
                     </b>
                   )}
                 </details>
@@ -859,24 +912,45 @@ function Detail() {
             </>
           ) : rental ? (
             <>
-              <p>{tr(intro)}</p>
+              <p>{tr(rentalText)}</p>
               <p>{tr(faqs[3][1])}</p>
-              <p>{tr(faqs[4][1])}</p>
+              <p>
+                {tr(faqs[4][1])}{" "}
+                <Link p="guides/driver-costs">{tr(articles[2].title)}</Link>
+              </p>
               <FAQ compact />
             </>
           ) : (
             <>
-              <h4>{tr(tips)}</h4>
+              <h3 className="size4">{tr(tips)}</h3>
+              <p>{tr(visits[photo])}</p>
               <p>{tr(p[6])}</p>
               <p>
-                <Clock size={17} /> {tr("Allow about|වෙන් කරන්න|ஒதுக்குங்கள்")}{" "}
-                {p[3]} {tr("hours|පැය|மணி")}
+                <Clock size={17} />{" "}
+                {tr("Allow about|වෙන් කරන්න|ஒதுக்குங்கள்|Etwa|Prévoir environ")}{" "}
+                {p[3]} {tr("hours|පැය|மணி|Stunden|heures")}
               </p>
-              <h4>{tr("Nearby stop|ළඟ නැවතුම|அருகில்")}</h4>
+              <h3 className="size4">
+                {tr("Nearby stop|ළඟ නැවතුම|அருகில்|In der Nähe|À proximité")}
+              </h3>
               <p>
                 <Link p={"destinations/" + places[p[4]][0]}>
                   {tr(places[p[4]][1])}
                 </Link>
+              </p>
+            </>
+          )}
+          {!o && !rental && (
+            <>
+              {guideFAQ(l, photo).map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+              <p>
+                <Link p={driver}>{tr(pages[driver][0])}</Link> ·{" "}
+                <Link p="tours">{tr(ideas)}</Link>
               </p>
             </>
           )}
@@ -892,11 +966,15 @@ function Detail() {
               duration(l, o.days.length)
             ) : rental ? (
               <>
-                {tr("Per day with a driver|රියදුරු සමඟ දිනකට|சாரதியுடன் நாளுக்கு")} ·{" "}
-                {b.km} km
+                {tr(
+                  "Per day with a driver|රියදුරු සමඟ දිනකට|சாரதியுடன் நாளுக்கு|Pro Tag mit Fahrer|Par jour avec chauffeur",
+                )}{" "}
+                · {b.km} km
                 <br />
                 {money(b.extra)}{" "}
-                {tr("per extra km|අමතර කිමී එකකට|கூடுதல் கிமீ ஒன்றுக்கு")}
+                {tr(
+                  "per extra km|අමතර කිමී එකකට|கூடுதல் கிமீ ஒன்றுக்கு|je Mehrkilometer|par km supplémentaire",
+                )}
               </>
             ) : (
               tr(title)
@@ -924,19 +1002,19 @@ function Contact() {
           <div>
             <PhoneCall />
             {b.phones.map((p, i) => (
-              <h4 key={p}>
+              <h3 className="size4" key={p}>
                 <a href={telephone(i)}>{p}</a>
-              </h4>
+              </h3>
             ))}
           </div>
           <a href={goMap(b.address)}>
             <MapPin />
-            <h4>{b.address}</h4>
+            <h3 className="size4">{b.address}</h3>
             {tr(map)}
           </a>
           <a href={whatsapp(tr(plan))}>
             <MessageCircle />
-            <h4>WhatsApp</h4>
+            <h3 className="size4">WhatsApp</h3>
             {b.phones[0]}
           </a>
         </div>
@@ -949,6 +1027,30 @@ function Contact() {
         <Form />
       </div>
     </>
+  );
+}
+function relatedLinks(slug: string) {
+  return (
+    (
+      {
+        "walking-galle-fort": [
+          "destinations/galle-fort",
+          "tours/galle-on-foot",
+        ],
+        "hill-country": ["destinations/ella", "tours/tea-country"],
+        "driver-costs": [driver, "tours/family-journey"],
+        "best-time-to-visit": [
+          "destinations/mirissa",
+          "destinations/trincomalee",
+          "tours/east-coast-wildlife",
+        ],
+        "yala-or-udawalawe": [
+          "destinations/yala",
+          "destinations/udawalawe",
+          "tours/southern-plains",
+        ],
+      } as Record<string, string[]>
+    )[slug] || ["destinations", "tours"]
   );
 }
 function Blog({ path }: { path: string }) {
@@ -969,6 +1071,48 @@ function Blog({ path }: { path: string }) {
                 {i === 0 && article && <Pic i={article.photo} />}
               </div>
             ))}
+            {article?.slug === "driver-costs" && (
+              <table className="rates">
+                <caption>
+                  {tr(
+                    "Two days with a driver|රියදුරු සමඟ දින දෙකක්|சாரதியுடன் இரண்டு நாட்கள்|Zwei Tage mit Fahrer|Deux jours avec chauffeur",
+                  )}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">km</th>
+                    <th scope="col">
+                      {tr("Excess|අමතර|கூடுதல்|Mehrkosten|Supplément")}
+                    </th>
+                    <th scope="col">
+                      {tr("Estimate|ඇස්තමේන්තුව|மதிப்பீடு|Schätzung|Estimation")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[["100"], ["200"], ["100", "200"]].map((distances) => {
+                    const bill = estimate(String(distances.length), distances)!;
+                    return (
+                      <tr key={distances.join()}>
+                        <th scope="row">{distances.join(" + ")}</th>
+                        <td>{money(bill.charge!)}</td>
+                        <td>{money(bill.total!)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+            {article && (
+              <p>
+                {relatedLinks(article.slug).map((key, i) => (
+                  <span key={key}>
+                    {i > 0 && " · "}
+                    <Link p={key}>{tr(routes[key][0])}</Link>
+                  </span>
+                ))}
+              </p>
+            )}
             <Link p={article?.photo === 7 ? driver : "contact"} cls="btn">
               {tr(article?.photo === 7 ? pages[driver][0] : plan)}
             </Link>
@@ -977,7 +1121,7 @@ function Blog({ path }: { path: string }) {
           list.map((a) => (
             <Link p={"guides/" + a.slug} key={a.slug} cls="post">
               <div>
-                <h4>{tr(a.title)}</h4>
+                <h2 className="size4">{tr(a.title)}</h2>
                 <p>{tr(a.paragraphs[0])}</p>
                 <b>{tr(learn)} →</b>
               </div>
@@ -993,13 +1137,13 @@ function Blog({ path }: { path: string }) {
           <input
             type="search"
             aria-label={tr(pages.guides[0])}
-            placeholder={tr("Search|සොයන්න|தேடல்")}
+            placeholder={tr("Search|සොයන්න|தேடல்|Suchen|Rechercher")}
             value={term}
             onChange={(e) => search(e.target.value)}
           />
         )}
         <div className="panel">
-          <h4>{tr(plan)}</h4>
+          <h2 className="size4">{tr(plan)}</h2>
           <Form mode="footer" />
         </div>
         <h3>{tr(pages.guides[0])}</h3>
@@ -1024,7 +1168,7 @@ function Content() {
         <Interests />
         <Tips />
         <Promo facts />
-        <TourCards />
+        <TourCards list={tours.slice(0, 8)} />
         <CTA />
         <Mini />
       </>
@@ -1032,7 +1176,7 @@ function Content() {
   if (
     path === driver ||
     path.startsWith("tours/") ||
-    path.startsWith("destinations/")
+    (path.startsWith("destinations/") && !path.includes("/page/"))
   )
     return <Detail />;
   const info = routes[path];
@@ -1041,7 +1185,11 @@ function Content() {
       <Banner i={1} cls="heading error">
         <div className="panel">
           <h1>404</h1>
-          <h3>{tr("Page not found|පිටුව හමු නොවීය|பக்கம் இல்லை")}</h3>
+          <h2 className="size3">
+            {tr(
+              "Page not found|පිටුව හමු නොවීය|பக்கம் இல்லை|Seite nicht gefunden|Page introuvable",
+            )}
+          </h2>
           <Link cls="btn" p="" />
         </div>
       </Banner>
@@ -1049,7 +1197,10 @@ function Content() {
   return (
     <>
       <Banner i={info[1]} cls="heading">
-        <h1>{tr(info[0])}</h1>
+        <h1>
+          {tr(info[0])}
+          {path.includes("/page/") ? " · " + path.split("/").pop() : ""}
+        </h1>
         {!path.includes("/") && path !== "about" && <p>{tr(info[2])}</p>}
       </Banner>
       {path === "tours" ? (
@@ -1058,7 +1209,7 @@ function Content() {
           <Promo facts />
           <Tips />
         </>
-      ) : path === "destinations" ? (
+      ) : path === "destinations" || path.includes("/page/") ? (
         <>
           <Destinations directory />
           <Services />
@@ -1080,9 +1231,9 @@ function Content() {
               <div>
                 {steps.slice(0, 4).map(([a, s], i) => (
                   <div key={i}>
-                    <h4>
+                    <h3 className="size4">
                       0{i + 1} · {tr(a)}
-                    </h4>
+                    </h3>
                     <p>{tr(s)}</p>
                   </div>
                 ))}
@@ -1102,12 +1253,12 @@ function Content() {
             {steps.map(([s, v], i) => (
               <div key={i}>
                 <div className="cover">
-                  <Pic i={[11, 10, 6, 1, 19, 4, 7, 0][i]} />
+                  <Pic i={[11, 10, 6, 1, 33, 4, 7, 0][i]} />
                 </div>
                 <div>
-                  <h4>
+                  <h3 className="size4">
                     {i + 1}. {tr(s)}
-                  </h4>
+                  </h3>
                   <p>{tr(v)}</p>
                 </div>
               </div>
@@ -1133,7 +1284,7 @@ function Content() {
             {articles.map((a) => (
               <Link key={a.slug} p={"guides/" + a.slug}>
                 <CalendarDays />
-                <h4>{tr(a.title)}</h4>
+                <h2 className="size4">{tr(a.title)}</h2>
               </Link>
             ))}
           </div>
@@ -1147,6 +1298,7 @@ function Content() {
 export function Website({ l, path }: { l: Locale; path: string }) {
   return (
     <Site l={l} path={path}>
+      <Metrics l={l} path={path} />
       <Header />
       <main>
         <Content />

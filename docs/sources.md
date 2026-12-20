@@ -53,3 +53,9 @@ OpenStreetMap routing via OSRM. Sample town coordinates only. Modelled minutes f
 - [Dambulla – Sigiriya – Polonnaruwa – Sigiriya – Kandy – Bentota](https://router.project-osrm.org/route/v1/driving/80.65,7.87;80.76,7.95;81,7.94;80.76,7.95;80.636,7.29;79.999,6.42?overview=false) — 23, 65, 64, 109, 178 min
 - [Bentota – Negombo – Anuradhapura – Sigiriya – Habarana – Kandy](https://router.project-osrm.org/route/v1/driving/79.999,6.42;79.84,7.209;80.40,8.34;80.76,7.95;80.75,8.03;80.636,7.29?overview=false) — 96, 188, 97, 21, 110 min
 - [Kandy – Ella – Udawalawe](https://router.project-osrm.org/route/v1/driving/80.636,7.29;81.047,6.87;80.81,6.42?overview=false) — 166, 123 min
+
+## Regional guide update, 20 December 2026 UTC
+
+- https://whc.unesco.org/en/list/405/ and https://whc.unesco.org/en/list/1203/ for Sinharaja and the central highlands.
+- https://www.audleytravel.com/sri-lanka/best-time-to-visit for broad regional season comparisons. These are planning windows. Confirm weather, permits and closures before travel.
+- Supplementary place and access checks used individual geographic references for Colombo, Hikkaduwa National Park, Arugam Bay, Trincomalee, Pasikudah, Jaffna, Kumana, Horton Plains, Adam’s Peak, Sinharaja, Pinnawala, Minneriya and Kalpitiya. Road approaches are examples. Ask a local operator to verify conditions, trailheads and park gates.

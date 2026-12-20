@@ -31,7 +31,8 @@ p {
 h1,
 h2,
 h3,
-h4 {
+h4,
+.size4 {
   color: var(--ink);
   font: 600 24px/1.2 var(--head);
   letter-spacing: -0.035em;
@@ -47,14 +48,16 @@ h2 {
   font-size: 48px;
   line-height: 1.1;
 }
-h3 {
+h3,
+.size3 {
   font-size: 34px;
 }
-h4 {
+h4,
+.size4 {
   font-size: 21px;
   margin-bottom: 10px;
 }
-:not(:lang(en)):is(h1, h2, h3, h4) {
+:is(:lang(si), :lang(ta)):is(h1, h2, h3, h4) {
   letter-spacing: normal;
   line-height: 1.45;
 }
@@ -822,7 +825,7 @@ article b,
   color: var(--rust);
   text-decoration: underline;
 }
-article > h3 {
+article > h3:not(.size4) {
   margin-top: 28px;
 }
 .pair {
@@ -1013,10 +1016,10 @@ details p {
   color: var(--rust);
 }
 @media (min-width: 1025px) {
-  html:not(:lang(en)) .bar {
+  html:is(:lang(si), :lang(ta)) .bar {
     width: 95%;
   }
-  html:not(:lang(en)) .navItem a {
+  html:is(:lang(si), :lang(ta)) .navItem a {
     font-size: 12px;
     white-space: normal;
   }
@@ -1156,7 +1159,8 @@ details p {
     padding: 75px 12px 22px;
   }
   .tiles h3,
-  h3 {
+  h3,
+  .size3 {
     font-size: 26px;
   }
   h2 {
@@ -1214,7 +1218,8 @@ details p {
   h2 {
     font-size: 32px;
   }
-  h4 {
+  h4,
+  .size4 {
     font-size: 20px;
   }
   .eyebrow,
@@ -1307,7 +1312,7 @@ details p {
   .cards > * {
     padding: 22px 14px;
   }
-  .cards h4 {
+  .cards .size4 {
     font-size: 17px;
   }
   .cards p {
@@ -1565,7 +1570,7 @@ header a:hover {
   .photos.thumbs {
     margin-block: 20px;
   }
-  .cards h4 a {
+  .cards .size4 a {
     font-size: 15px;
   }
   .detailGrid .full :is(.start, .end) {
@@ -1589,4 +1594,27 @@ header a:hover {
     font-size: 31px;
     line-height: 1.5;
   }
+}
+
+.rates {
+  width: 100%;
+  margin: 1.5em 0;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: clamp(12px, 3vw, 16px);
+  font-variant-numeric: tabular-nums;
+}
+.rates caption {
+  font-weight: 600;
+  text-align: left;
+}
+.rates :is(td, th) {
+  padding: 8px 3px;
+  border-bottom: 1px solid #ddd;
+}
+.rates tbody tr:last-child {
+  font-weight: 600;
+}
+.size3 {
+  line-height: 1.2;
 }

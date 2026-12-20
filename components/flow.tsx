@@ -1,4 +1,5 @@
 "use client";
+import { event } from "./metrics";
 import {
   createContext,
   useContext,
@@ -71,7 +72,7 @@ export function Site({
     const dest =
       path === driver ||
       path.startsWith("tours/") ||
-      path.startsWith("destinations/")
+      (path.startsWith("destinations/") && !path.includes("/page/"))
         ? path
         : next.dest;
     if (next.dest !== dest) next = { ...next, dest, review: false, edited: "" };
@@ -107,39 +108,60 @@ export function Site({
   );
 }
 const labels = {
-  name: "Name|නම|பெயர்",
-  phone: "Contact number|දුරකථනය|தொலைபேசி",
-  method: "Contact by|අමතන ක්‍රමය|தொடர்பு முறை",
-  dest: "Destination|ගමනාන්තය|இடம்",
-  people: "Travellers|මගීන්|பயணிகள்",
-  start: "Start date|ආරම්භක දිනය|தொடக்கத் தேதி",
-  end: "End date|අවසන් දිනය|முடிவுத் தேதி",
-  pickup: "Pickup|ආරම්භය|ஏறும் இடம்",
-  drop: "Drop-off|අවසානය|இறங்கும் இடம்",
-  notes: "Notes (optional)|සටහන් (අමතර)|குறிப்பு (விரும்பினால்)",
+  name: "Name|නම|பெயர்|Name|Nom",
+  phone: "Contact number|දුරකථනය|தொலைபேசி|Telefonnummer|Téléphone",
+  method: "Contact by|අමතන ක්‍රමය|தொடர்பு முறை|Kontaktweg|Contact par",
+  dest: "Destination|ගමනාන්තය|இடம்|Reiseziel|Destination",
+  people: "Travellers|මගීන්|பயணிகள்|Reisende|Voyageurs",
+  start: "Start date|ආරම්භක දිනය|தொடக்கத் தேதி|Beginn|Début",
+  end: "End date|අවසන් දිනය|முடிவுத் தேதி|Ende|Fin",
+  pickup: "Pickup|ආරම්භය|ஏறும் இடம்|Abholort|Départ",
+  drop: "Drop-off|අවසානය|இறங்கும் இடம்|Zielort|Arrivée",
+  notes:
+    "Notes (optional)|සටහන් (අමතර)|குறிப்பு (விரும்பினால்)|Anmerkungen (optional)|Notes (facultatif)",
 };
 type Field = keyof typeof labels;
-const flexible = "Flexible destination|පසුව තීරණය කරමු|இடம் முடிவாகவில்லை";
-const call = "Call|අමතන්න|அழைப்பு";
-const daysLabel = "Rental days|කුලී දින|வாடகை நாட்கள்";
-const dayLabel = "Day|දිනය|நாள்";
-const sameLabel = "Same distance each day|සෑම දිනකම එකම දුර|தினமும் ஒரே தூரம்";
+const flexible =
+  "Flexible destination|පසුව තීරණය කරමු|இடம் முடிவாகவில்லை|Noch offen|Destination flexible";
+const call = "Call|අමතන්න|அழைப்பு|Anrufen|Appeler";
+const daysLabel = "Rental days|කුලී දින|வாடகை நாட்கள்|Miettage|Jours de location";
+const dayLabel = "Day|දිනය|நாள்|Tag|Jour";
+const sameLabel =
+  "Same distance each day|සෑම දිනකම එකම දුර|தினமும் ஒரே தூரம்|Täglich gleiche Strecke|Même distance par jour";
 const unknown =
-  "Distance unknown? Ask us to check your route.|දුර නොදනී නම් අපෙන් විමසන්න.|தூரம் தெரியவில்லையா? எங்களிடம் கேளுங்கள்.";
+  "Distance unknown? Ask us to check your route.|දුර නොදනී නම් අපෙන් විමසන්න.|தூரம் தெரியவில்லையா? எங்களிடம் கேளுங்கள்.|Strecke unbekannt? Fragen Sie uns.|Distance inconnue ? Demandez-nous de vérifier le trajet.";
 function calculate(d: Draft, tr: (v: string) => string) {
   const e = estimate(d.days, d.km, d.same);
   if (!e) return [];
   const rows = [
     [tr(daysLabel), d.days],
-    [tr("Base cost|මූලික ගාස්තුව|அடிப்படை"), money(e.base)],
-    [tr("Daily allowance|දිනකට ඇතුළත්|தினசரி வரம்பு"), b.km + " km"],
+    [tr("Base cost|මූලික ගාස්තුව|அடிப்படை|Grundpreis|Tarif de base"), money(e.base)],
+    [
+      tr(
+        "Daily allowance|දිනකට ඇතුළත්|தினசரி வரம்பு|Pro Tag enthalten|Inclus par jour",
+      ),
+      b.km + " km",
+    ],
   ];
   if (e.total === undefined) return rows;
   return [
     ...rows,
-    [tr("Excess distance|අමතර දුර|கூடுதல் தூரம்"), e.excess + " km"],
-    [tr("Extra charge|අමතර ගාස්තුව|கூடுதல் செலவு"), money(e.charge)],
-    [tr("Estimated total|ඇස්තමේන්තුව|மொத்த மதிப்பீடு"), money(e.total)],
+    [
+      tr(
+        "Excess distance|අමතර දුර|கூடுதல் தூரம்|Mehrkilometer|Kilomètres en plus",
+      ),
+      e.excess + " km",
+    ],
+    [
+      tr("Extra charge|අමතර ගාස්තුව|கூடுதல் செலவு|Aufpreis|Supplément"),
+      money(e.charge),
+    ],
+    [
+      tr(
+        "Estimated total|ඇස්තමේන්තුව|மொத்த மதிப்பீடு|Gesamtbetrag (ca.)|Total estimé",
+      ),
+      money(e.total),
+    ],
   ];
 }
 export function Calculator() {
@@ -148,11 +170,15 @@ export function Calculator() {
   const rows = calculate(d, tr);
   const [visible, show] = useState(30);
   const error = tr(
-    "Enter a whole number of days above zero.|ධන පූර්ණ දින ගණනක් දෙන්න.|நேர்ம முழு நாட்களைத் தரவும்.",
+    "Enter a whole number of days above zero.|ධන පූර්ණ දින ගණනක් දෙන්න.|நேர்ம முழு நாட்களைத் தரவும்.|Geben Sie eine ganze Zahl ab 1 ein.|Indiquez un nombre entier de jours supérieur à zéro.",
   );
   return (
     <section className="calculator stack" id="estimate">
-      <h3>{tr("Calculate my estimate|කුලිය ගණනය කරන්න|கணக்கிடுங்கள்")}</h3>
+      <h3>
+        {tr(
+          "Calculate my estimate|කුලිය ගණනය කරන්න|கணக்கிடுங்கள்|Kosten berechnen|Calculer le tarif",
+        )}
+      </h3>
       <label>
         {tr(daysLabel)}
         <input
@@ -175,7 +201,11 @@ export function Calculator() {
           </label>
           {Array.from({ length: d.same ? 1 : Math.min(n, visible) }, (_, i) => (
             <label key={i}>
-              {tr(d.same ? "Daily distance|දිනක දුර|தினசரி தூரம்" : dayLabel)}{" "}
+              {tr(
+                d.same
+                  ? "Daily distance|දිනක දුර|தினசரி தூரம்|Strecke pro Tag|Distance par jour"
+                  : dayLabel,
+              )}{" "}
               {!d.same && i + 1} (km)
               <input
                 inputMode="decimal"
@@ -192,7 +222,7 @@ export function Calculator() {
           ))}
           {!d.same && n > visible && (
             <button onClick={() => show(visible + 30)}>
-              {tr("More days|තවත් දින|மேலும் நாட்கள்")}
+              {tr("More days|තවත් දින|மேலும் நாட்கள்|Mehr Tage|Plus de jours")}
             </button>
           )}
           <div aria-live="polite">
@@ -205,7 +235,7 @@ export function Calculator() {
             {rows.length === 3 && (
               <p role="status">
                 {tr(
-                  "Enter a valid distance of 0 km or more for each day.|සෑම දිනකටම 0 හෝ වැඩි දුරක් දෙන්න.|ஒவ்வொரு நாளுக்கும் 0 அல்லது அதிக தூரம் தரவும்.",
+                  "Enter a valid distance of 0 km or more for each day.|සෑම දිනකටම 0 හෝ වැඩි දුරක් දෙන්න.|ஒவ்வொரு நாளுக்கும் 0 அல்லது அதிக தூரம் தரவும்.|Geben Sie täglich mindestens 0 km ein.|Indiquez au moins 0 km pour chaque jour.",
                 )}{" "}
                 {tr(unknown)}
               </p>
@@ -261,7 +291,7 @@ export function Form({
   const dest =
     path === driver ||
     path.startsWith("tours/") ||
-    path.startsWith("destinations/")
+    (path.startsWith("destinations/") && !path.includes("/page/"))
       ? path
       : d.dest;
   const rows = calculate(d, tr);
@@ -293,7 +323,9 @@ export function Form({
   const message = d.edited || summary;
   function submit() {
     const errs: typeof errors = {};
-    const required = tr("Please fill this in.|මෙය පුරවන්න.|இதை நிரப்புங்கள்.");
+    const required = tr(
+      "Please fill this in.|මෙය පුරවන්න.|இதை நிரப்புங்கள்.|Bitte ausfüllen.|Champ requis.",
+    );
     for (const k of fields) {
       if (full && (k === "name" || k === "phone") && !d[k].trim())
         errs[k] = required;
@@ -304,40 +336,53 @@ export function Form({
           !/^\d{7,15}$/.test(d.phone.replace(/\D/g, "")))
       )
         errs.phone = tr(
-          "Check the phone number.|අංකය බලන්න.|எண்ணைச் சரிபார்க்கவும்.",
+          "Check the phone number.|අංකය බලන්න.|எண்ணைச் சரிபார்க்கவும்.|Telefonnummer prüfen.|Vérifiez le numéro.",
         );
       if (k === "people" && d.people && !/^[1-9]\d*$/.test(d.people))
         errs.people = tr(
-          "Enter at least one traveller.|එක් අයෙකු හෝ දෙන්න.|ஒருவராவது தேவை.",
+          "Enter at least one traveller.|එක් අයෙකු හෝ දෙන්න.|ஒருவராவது தேவை.|Mindestens eine Person angeben.|Indiquez au moins un voyageur.",
         );
       if (k === "start" || k === "end") {
         if (d[k] && d[k] < today())
           errs[k] = tr(
-            "Choose today or later.|අද හෝ ඉදිරි දිනයක් තෝරන්න.|இன்று அல்லது பின்னர் தேர்ந்தெடுங்கள்.",
+            "Choose today or later.|අද හෝ ඉදිරි දිනයක් තෝරන්න.|இன்று அல்லது பின்னர் தேர்ந்தெடுங்கள்.|Heute oder später wählen.|Choisissez aujourd’hui ou après.",
           );
         if (k === "end" && d.end && d.end < d.start)
           errs.end = tr(
-            "End on or after the start date.|ආරම්භයට පෙර අවසන් විය නොහැක.|தொடக்க தேதிக்கு முன்னால் முடியாது.",
+            "End on or after the start date.|ආරම්භයට පෙර අවසන් විය නොහැක.|தொடக்க தேதிக்கு முன்னால் முடியாது.|Ende frühestens am Starttag.|La fin doit suivre le début ou tomber le même jour.",
           );
       }
     }
     setErrors(errs);
     if (Object.keys(errs).length) return;
+    if (full)
+      event(
+        dest.startsWith("tours/")
+          ? "tour_enquiry_prepared"
+          : "enquiry_prepared",
+        l,
+        path,
+      );
     patch({ dest, review: full });
     if (full)
       requestAnimationFrame(() =>
         document.getElementById("enquiry")?.scrollIntoView({ block: "center" }),
       );
-    if (!full) go("contact#enquiry");
+    if (!full) {
+      event("quote_request", l, path);
+      go("contact#enquiry");
+    }
   }
-  const title = tr("Prepare enquiry|විමසුම සකසන්න|விசாரணை தயாரிக்கவும்");
+  const title = tr(
+    "Prepare enquiry|විමසුම සකසන්න|விசாரணை தயாரிக்கவும்|Anfrage vorbereiten|Préparer la demande",
+  );
   if (full && d.review)
     return (
       <div id="enquiry" className="panel stack">
         <h3>{title}</h3>
         <p>
           {tr(
-            "Review and send this yourself. Nothing has been sent yet.|පරීක්ෂා කර ඔබම යවන්න. තවම යවා නැත.|சரிபார்த்து நீங்களே அனுப்புங்கள். இதுவரை அனுப்பவில்லை.",
+            "Review and send this yourself. Nothing has been sent yet.|පරීක්ෂා කර ඔබම යවන්න. තවම යවා නැත.|சரிபார்த்து நீங்களே அனுப்புங்கள். இதுவரை அனுப்பவில்லை.|Prüfen und selbst senden. Es wurde noch nichts verschickt.|Vérifiez puis envoyez vous-même le message. Rien n’a encore été envoyé.",
           )}
         </p>
         <textarea
@@ -355,7 +400,7 @@ export function Form({
           >
             <MessageCircle />
             {tr(
-              "Enquire via WhatsApp|WhatsApp මගින් විමසන්න|WhatsApp மூலம் கேளுங்கள்",
+              "Enquire via WhatsApp|WhatsApp මගින් විමසන්න|WhatsApp மூலம் கேளுங்கள்|Per WhatsApp anfragen|Contacter sur WhatsApp",
             )}
           </a>
         )}
@@ -365,18 +410,18 @@ export function Form({
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(message);
-                setStatus(tr("Copied|පිටපත් කළා|நகலானது"));
+                setStatus(tr("Copied|පිටපත් කළා|நகலானது|Kopiert|Copié"));
               } catch {
                 setStatus(
                   tr(
-                    "Select and copy the text above.|ඉහත පෙළ පිටපත් කරන්න.|மேலுள்ள உரையை நகலெடுங்கள்.",
+                    "Select and copy the text above.|ඉහත පෙළ පිටපත් කරන්න.|மேலுள்ள உரையை நகலெடுங்கள்.|Bitte Text oben markieren und kopieren.|Sélectionnez et copiez le texte ci-dessus.",
                   ),
                 );
               }
             }}
           >
             <Copy />
-            {tr("Copy|පිටපත් කරන්න|நகல்")}
+            {tr("Copy|පිටපත් කරන්න|நகல்|Kopieren|Copier")}
           </button>
           {canShare && (
             <button
@@ -384,7 +429,7 @@ export function Form({
               onClick={() => navigator.share({ text: message }).catch(() => {})}
             >
               <Share2 />
-              {tr("Share|බෙදාගන්න|பகிர்")}
+              {tr("Share|බෙදාගන්න|பகிர்|Teilen|Partager")}
             </button>
           )}
           <a href={"sms:" + b.sms + "?body=" + encodeURIComponent(message)}>
@@ -398,9 +443,11 @@ export function Form({
         </div>
         <small aria-live="polite">{status}</small>
         <button onClick={() => patch({})}>
-          {tr("Edit details|වෙනස් කරන්න|திருத்து")}
+          {tr("Edit details|වෙනස් කරන්න|திருத்து|Angaben ändern|Modifier")}
         </button>
-        <button onClick={() => patch(blank)}>{tr("Clear|මකන්න|அழி")}</button>
+        <button onClick={() => patch(blank)}>
+          {tr("Clear|මකන්න|அழி|Löschen|Effacer")}
+        </button>
       </div>
     );
   return (
@@ -476,8 +523,8 @@ export function Form({
           ? title
           : tr(
               mode === "hero"
-                ? "Enquire Now|විමසන්න|விசாரிக்கவும்"
-                : "Continue|ඉදිරියට|தொடரவும்",
+                ? "Enquire Now|විමසන්න|விசாரிக்கவும்|Jetzt anfragen|Demander un devis"
+                : "Continue|ඉදිරියට|தொடரவும்|Weiter|Continuer",
             )}
       </button>
       {full && <small>{tr(confirm)}</small>}
