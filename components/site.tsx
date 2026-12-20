@@ -104,7 +104,14 @@ function Pic({ i, hero = false }: { i: number; hero?: boolean }) {
         (i === 34 ? "1858" : "619") +
         "w"
       }
-      sizes={hero || i === 34 ? "100vw" : "(max-width:768px) 95vw, 44vw"}
+      sizes={
+        hero
+          ? "100vw"
+          : i === 34
+            ? "auto, 100vw"
+            : "auto, (max-width:768px) 95vw, 44vw"
+      }
+      decoding={hero ? "auto" : "async"}
     />
   );
 }
@@ -371,7 +378,7 @@ function Intro() {
           </h2>
           <p>{tr(intro)}</p>
           <Link p={path === "about" ? "how-we-plan" : "about"} cls="btn">
-            {tr(learn)}
+            {tr(path === "about" ? pages["how-we-plan"][0] : pages.about[0])}
           </Link>
         </div>
         <div className="prints">
@@ -1225,7 +1232,7 @@ function Content() {
               <div>
                 <h2>{tr(pages["how-we-plan"][0])}</h2>
                 <Link p="how-we-plan" cls="btn">
-                  {tr(learn)}
+                  {tr(pages["how-we-plan"][0])}
                 </Link>
               </div>
               <div>

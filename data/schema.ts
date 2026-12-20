@@ -60,6 +60,7 @@ export function schema(l: Locale, path: string) {
     {
       "@type": "ImageObject",
       "@id": image,
+      url: base + "/photos/" + images[entry[1]] + ".webp",
       contentUrl: base + "/photos/" + images[entry[1]] + ".webp",
       caption: alt(l, entry[1]),
       width: entry[1] === 34 ? 1858 : 619,
@@ -135,6 +136,7 @@ export function schema(l: Locale, path: string) {
       ...common,
       "@type": ["Article", "BlogPosting"],
       headline: tr(article.title),
+      author: ref(org),
       inLanguage: l,
       publisher: ref(org),
       mainEntityOfPage: ref(page),

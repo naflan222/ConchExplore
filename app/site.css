@@ -220,6 +220,13 @@ nav {
   text-transform: uppercase;
   letter-spacing: 0.015em;
 }
+@media (min-width: 1101px) {
+  .navItem > button {
+    width: 24px;
+    padding-right: 9px;
+    margin-right: -9px;
+  }
+}
 .navItem > a {
   padding: 18px 0;
 }

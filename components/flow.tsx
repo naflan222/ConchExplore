@@ -3,6 +3,7 @@ import { event } from "./metrics";
 import {
   createContext,
   useContext,
+  useMemo,
   useState,
   useEffect,
   ReactNode,
@@ -44,10 +45,13 @@ type Draft = typeof blank;
 const context = createContext({
   l: "en" as Locale,
   path: "",
-  d: blank,
-  patch: (_v: Partial<Draft>) => {},
+
   tr: (s: string) => s,
   go: (_s: string) => {},
+});
+const draftContext = createContext({
+  d: blank,
+  patch: (_v: Partial<Draft>) => {},
 });
 export const useSite = () => useContext(context);
 export function Site({
@@ -59,32 +63,44 @@ export function Site({
   path: string;
   children: ReactNode;
 }) {
-  const [d, set] = useState(blank);
+  const selected =
+    path === driver ||
+    path.startsWith("tours/") ||
+    (path.startsWith("destinations/") && !path.includes("/page/"))
+      ? path
+      : "";
+  const [d, set] = useState(() => ({ ...blank, dest: selected }));
+  const site = useMemo(
+    () => ({
+      l,
+      path,
+      tr: (s: string) => t(l, s),
+      go: (p: string) => location.assign(url(l, p)),
+    }),
+    [l, path],
+  );
   useEffect(() => {
     document.documentElement.lang = l;
+    let stored: string | null = null;
     let next = { ...blank };
     try {
+      stored = sessionStorage.getItem("trip");
       next = {
         ...blank,
-        ...JSON.parse(sessionStorage.getItem("trip") || "{}"),
+        ...JSON.parse(stored || "{}"),
       };
     } catch {}
-    const dest =
-      path === driver ||
-      path.startsWith("tours/") ||
-      (path.startsWith("destinations/") && !path.includes("/page/"))
-        ? path
-        : next.dest;
+    const dest = selected || next.dest;
     if (next.dest !== dest) next = { ...next, dest, review: false, edited: "" };
     const id = requestAnimationFrame(() => {
-      set(next);
+      if (stored) set(next);
       document.body.dataset.ready = "true";
     });
     return () => {
       cancelAnimationFrame(id);
       delete document.body.dataset.ready;
     };
-  }, [l, path]);
+  }, [l, path, selected]);
   function patch(v: Partial<Draft>) {
     const next = { ...d, edited: "", review: false, ...v };
     set(next);
@@ -93,17 +109,10 @@ export function Site({
     } catch {}
   }
   return (
-    <context.Provider
-      value={{
-        l,
-        path,
-        d,
-        patch,
-        tr: (s) => t(l, s),
-        go: (p) => location.assign(url(l, p)),
-      }}
-    >
-      {children}
+    <context.Provider value={site}>
+      <draftContext.Provider value={{ d, patch }}>
+        {children}
+      </draftContext.Provider>
     </context.Provider>
   );
 }
@@ -165,7 +174,8 @@ function calculate(d: Draft, tr: (v: string) => string) {
   ];
 }
 export function Calculator() {
-  const { tr, d, patch } = useSite();
+  const { tr } = useSite();
+  const { d, patch } = useContext(draftContext);
   const n = Number(d.days);
   const rows = calculate(d, tr);
   const [visible, show] = useState(30);
@@ -261,7 +271,8 @@ export function Form({
 }: {
   mode?: "hero" | "footer" | "mini" | "full";
 }) {
-  const { d, patch, go, tr, l, path } = useSite();
+  const { go, tr, l, path } = useSite();
+  const { d, patch } = useContext(draftContext);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [status, setStatus] = useState("");
   const [canShare, share] = useState(false);
